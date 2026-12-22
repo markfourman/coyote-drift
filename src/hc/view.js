@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { THEMES, makeSkyDome } from '../look/sky.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCar } from '../look/carModel.js';
 import { offsetAt, crusherHeight, sweeperAngle, HC } from './sim.js';
 
@@ -91,7 +92,7 @@ export class HcView {
     this.scene = null;
   }
 
-  load(level, paint) {
+  load(level, paint, kind = 'coupe') {
     this.dispose();
     this.level = level;
     const theme = level.sky, T = THEMES[theme], skin = SKIN[theme];
@@ -141,8 +142,9 @@ export class HcView {
     this.makeGoal(level.goal);
     this.makeRocks(level, skin);
 
-    this.car = buildCar(paint);
+    this.car = buildCar(paint, { kind });
     this.car.group.scale.setScalar(CAR_SCALE);
+    this.lightPaint();
     scene.add(this.car.group);
 
     // the shadow shows where you are about to land
@@ -151,9 +153,10 @@ export class HcView {
     this.ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.45, 32).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
     this.shadow.renderOrder = this.ring.renderOrder = 3;
+    this.fitShadow();
     scene.add(this.shadow, this.ring);
 
-    this.makeDebris(paint);
+    this.makeDebris(this.car.colour);
     this.makeMarks();
     this.makeGhosts();
     this.snap();
@@ -313,6 +316,44 @@ export class HcView {
     this.scene.add(rocks, caps);
   }
 
+  /** A different ride on the course that is already built. */
+  setCar(paint, kind) {
+    if (!this.car) return;
+    const old = this.car;
+    this.car = buildCar(paint, { kind });
+    this.car.group.scale.setScalar(CAR_SCALE);
+    this.lightPaint();
+    this.car.group.position.copy(old.group.position);
+    this.car.group.rotation.copy(old.group.rotation);
+    this.scene.add(this.car.group);
+    this.scene.remove(old.group);
+    old.dispose();
+    this.scene.remove(this.debris);
+    this.makeDebris(this.car.colour);
+    this.fitShadow();
+    this.scene.remove(this.ghosts);
+    this.makeGhosts();
+  }
+
+  /** Shiny paint needs something to reflect, or it reads far darker than its real colour. */
+  lightPaint() {
+    if (!this.studio) {
+      const pmrem = new THREE.PMREMGenerator(this.view.renderer);
+      this.studio = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      pmrem.dispose();
+    }
+    for (const m of Object.values(this.car.mats)) {
+      if (!m.isMeshStandardMaterial) continue;
+      m.envMap = this.studio.texture;
+      m.envMapIntensity = 0.6;
+    }
+  }
+
+  fitShadow() {
+    const [w, l] = this.car.spec.shadow;
+    this.shadow.scale.set(w, 1, l);
+  }
+
   makeDebris(paint) {
     const n = 26;
     this.debris = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), new THREE.MeshBasicMaterial(), n);
@@ -358,7 +399,12 @@ export class HcView {
   /** Small stand-in cars for replaying every try at once. */
   makeGhosts() {
     const part = (w, h, d, y, z = 0) => new THREE.BoxGeometry(w, h, d).translate(0, y, z);
-    const geo = mergeGeometries([part(1.6, 0.45, 3.1, 0.55), part(1.25, 0.45, 1.4, 1.0, 0.25), part(1.9, 0.6, 0.6, 0.35, -1.0), part(1.9, 0.6, 0.6, 0.35, 1.0)]);
+    const shapes = {
+      pickup: [part(1.9, 0.6, 3.9, 0.85), part(1.75, 0.65, 1.4, 1.45, -0.15), part(2.2, 0.9, 0.9, 0.45, -1.35), part(2.2, 0.9, 0.9, 0.45, 1.35)],
+      suv: [part(1.8, 0.65, 3.6, 0.75), part(1.6, 0.6, 2.2, 1.35, 0.35), part(2.05, 0.75, 0.75, 0.4, -1.2), part(2.05, 0.75, 0.75, 0.4, 1.2)],
+      scooter: [part(0.7, 0.2, 2.0, 0.55), part(0.2, 1.9, 0.2, 1.55, -1.1), part(1.6, 0.16, 0.16, 2.55, -1.05), part(0.35, 0.85, 0.85, 0.45, -1.4), part(0.35, 0.85, 0.85, 0.45, 1.25)],
+    };
+    const geo = mergeGeometries(shapes[this.car.spec.kind] || [part(1.6, 0.45, 3.1, 0.55), part(1.25, 0.45, 1.4, 1.0, 0.25), part(1.9, 0.6, 0.6, 0.35, -1.0), part(1.9, 0.6, 0.6, 0.35, 1.0)]);
     this.ghosts = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ flatShading: true }), 80);
     const c = new THREE.Color();
     for (let i = 0; i < 80; i++) this.ghosts.setColorAt(i, c.setHSL((0.98 + (i % 7) * 0.012) % 1, 0.85, 0.42 + (i % 3) * 0.08));

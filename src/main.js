@@ -7,10 +7,11 @@ import { Run } from './sim.js';
 import { botRun, makeBot, rankFor } from './bot.js';
 import { InputFeed, Stepper } from './loop.js';
 import { View, QUALITY } from './look/view.js';
-import { PAINTS } from './look/carModel.js';
+import { PAINTS, VEHICLES } from './look/carModel.js';
+import { vehiclePictures } from './ui/garage.js';
 import { AudioEngine } from './audio/audio.js';
 import { makeControls } from './ui/controls.js';
-import { show, renderCards, bindSettings, showResults, distanceText } from './ui/menus.js';
+import { show, renderCards, bindSettings, showResults, distanceText, renderGarage } from './ui/menus.js';
 import { makeDebug } from './ui/debug.js';
 import { loadSave, writeSave, slot, formatTime } from './save.js';
 import { loadAssets } from './assets.js';
@@ -207,6 +208,29 @@ function resume() {
 }
 
 function toTitle() { noteDistance(); setMode(false); state = 'title'; newRun(); view.reset(); show('title'); }
+
+const paintHex = () => PAINTS[settings.paint]?.hex ?? PAINTS[0].hex;
+
+// ---- the garage
+let garageFrom = 'title';
+function openGarage(from) {
+  garageFrom = from;
+  state = 'garage';
+  renderGarage(vehiclePictures(paintHex()), settings.vehicle, pickVehicle);
+  show('garage');
+}
+function pickVehicle(id) {
+  settings.vehicle = id;
+  writeSave(save);
+  view.setVehicle(id);
+  hc.view.setCar(paintHex(), id);
+  audio?.play('click');
+  renderGarage(vehiclePictures(paintHex()), id, pickVehicle);
+}
+function closeGarage() {
+  if (garageFrom === 'levels') toLevels();
+  else { state = 'title'; show('title'); }
+}
 function toLevels() {
   controls.release();
   feed.clear();
@@ -221,6 +245,7 @@ function toLevels() {
     await load(i);
     startRace();
   }, () => writeSave(save));
+  $('levels-garage').textContent = `Ride: ${(VEHICLES.find((v) => v.id === settings.vehicle) || VEHICLES[0]).name}`;
   show('levels');
 }
 
@@ -299,7 +324,7 @@ function watchFrameRate(dt) {
 }
 
 function draw(dt) {
-  const idle = state === 'title' || state === 'levels' || (state === 'settings' && back === 'title');
+  const idle = state === 'title' || state === 'levels' || state === 'garage' || (state === 'settings' && back === 'title');
   view.idle = idle;
   view.frame(run, alpha, dt, { ghost: ghostAt(run.t), reducedMotion: calm(), idle });
   view.render({ reducedMotion: calm() });
@@ -412,6 +437,7 @@ async function boot() {
     return;
   }
   view.chase.zoom = settings.zoom;
+  view.vehicle = settings.vehicle;
   hc = new HcGame({ view, save, sound: (name, value) => audio?.play(name, value), vibrate, onWin: hcWin });
   const size = () => { view.resize(innerWidth, innerHeight); applyLook(); if (frozen) draw(0); };
   addEventListener('resize', size);
@@ -432,6 +458,9 @@ async function boot() {
 
   const click = (id, fn) => $(id).addEventListener('click', () => { initAudio(); audio?.play('click'); fn(); });
   click('play', toLevels);
+  click('open-garage', () => openGarage('title'));
+  click('levels-garage', () => openGarage('levels'));
+  click('garage-done', closeGarage);
   click('open-settings', () => openSettings('title'));
   click('settings-done', closeSettings);
   click('resume', resume);

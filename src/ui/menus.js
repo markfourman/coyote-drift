@@ -1,7 +1,7 @@
 // Screens, level cards, settings and the results slam.
 import { ALL } from '../levels/index.js';
 import { formatTime, slot } from '../save.js';
-import { PAINTS } from '../look/carModel.js';
+import { PAINTS, VEHICLES } from '../look/carModel.js';
 import thumbs from '../thumbs.js';
 import { COURSES } from '../hc/courses.js';
 import { bestKey } from '../hc/game.js';
@@ -102,6 +102,29 @@ function courseCards(box, save, pick) {
     card.addEventListener('click', () => pick(i, true));
     box.appendChild(card);
   });
+}
+
+/** One card per ride. pictures: id -> image address. */
+export function renderGarage(pictures, chosen, pick) {
+  const box = $('rides');
+  box.textContent = '';
+  for (const v of VEHICLES) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'ride';
+    card.classList.toggle('sel', v.id === chosen);
+    card.setAttribute('aria-pressed', v.id === chosen);
+    const img = document.createElement('img');
+    img.alt = '';
+    if (pictures[v.id]) img.src = pictures[v.id];
+    const name = document.createElement('b');
+    name.textContent = v.name;
+    const note = document.createElement('small');
+    note.textContent = v.note;
+    card.append(img, name, note);
+    card.addEventListener('click', () => pick(v.id));
+    box.appendChild(card);
+  }
 }
 
 export function bindSettings(settings, changed) {

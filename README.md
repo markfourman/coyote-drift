@@ -20,6 +20,16 @@ A 3D racing platformer for phones: short, brutal Hardcore obstacle courses, plus
 
 Play in landscape if you can. Gamepads work too.
 
+## Rides
+
+Pick one from **Garage** on the title screen, or **Ride** on the track screen. It is used in every mode, and they all drive the same, so best times stay fair.
+
+- **Drift Coupe** (choose its paint in Settings)
+- **Sport Sedan:** powder blue, black wing, red trim
+- **Trail Pickup:** white crew cab on chunky black wheels
+- **City SUV:** slate grey with black wheels
+- **Kick Scooter:** matte black with an orange cable
+
 ## Hardcore
 
 Seven short courses where you steer freely and every fall starts you over, instantly. They are drawn in a chunky low-poly style.

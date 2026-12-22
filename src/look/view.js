@@ -45,6 +45,7 @@ export class View {
     this.retro = false;
     this.time = 0;
     this.paint = 0x1550d8;
+    this.vehicle = 'coupe';
     this.scene = null;
     this.width = 1; this.height = 1;
     this.tmp = [0, 0, 0];
@@ -144,8 +145,8 @@ export class View {
       scene.add(this.scenery.group);
     }
 
-    this.car = buildCar(this.paint);
-    this.ghost = buildCar(0xffffff, { ghost: true });
+    this.car = buildCar(this.paint, { kind: this.vehicle });
+    this.ghost = buildCar(0xffffff, { ghost: true, kind: this.vehicle });
     this.ghost.group.visible = false;
     scene.add(this.car.group, this.ghost.group);
 
@@ -157,6 +158,7 @@ export class View {
       new THREE.MeshBasicMaterial({ color: new THREE.Color(theme === 'space' ? 0x58d8ff : 0xffffff).multiplyScalar(theme === 'space' ? 1.6 : 1), transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }));
     this.halo.scale.set(0.85, 1, 1.3);
     this.shadow.renderOrder = 3; this.halo.renderOrder = 3;
+    this.fitShadow();
     scene.add(this.shadow, this.halo);
 
     // where the car will come down in a flight
@@ -292,6 +294,32 @@ export class View {
   }
 
   setPaint(hex) { this.paint = hex; this.car?.setPaint(hex); }
+
+  /** Swaps the ride in the level that is already on screen. */
+  setVehicle(kind) {
+    this.vehicle = kind;
+    if (!this.car) return;
+    const old = [this.car, this.ghost], seen = this.ghost.group.visible;
+    this.car = buildCar(this.paint, { kind });
+    this.ghost = buildCar(0xffffff, { ghost: true, kind });
+    this.ghost.group.visible = seen;
+    for (const [i, next] of [this.car, this.ghost].entries()) {
+      next.group.position.copy(old[i].group.position);
+      next.group.quaternion.copy(old[i].group.quaternion);
+      this.scene.add(next.group);
+      this.scene.remove(old[i].group);
+      old[i].dispose();
+    }
+    this.car.group.updateMatrixWorld(true);
+    this.fitShadow();
+  }
+
+  /** The shadow under the car is as wide and long as the ride. */
+  fitShadow() {
+    const [w, l] = this.car.spec.shadow;
+    this.shadow.scale.set(w, 1, l);
+    this.halo.scale.set(0.85 * w, 1, 1.3 * l);
+  }
 
   reset() {
     this.chase.reset();
@@ -495,13 +523,14 @@ export class View {
     const fwd = back.clone().negate();
     const grounded = car.mode === 'ground';
     const drift = car.drifting && grounded;
-    [-1.02, 1.02].forEach((x, i) => {
-      const wheel = this.carPoint(x, 0.06, 1.45);
+    const { skid, fin, flame } = this.car.spec;
+    [-1, 1].forEach((side, i) => {
+      const wheel = this.carPoint(side * skid.x, 0.06, skid.z);
       if (drift && dt > 0) for (let k = 0; k < 2; k++) fx.fire(wheel, back, car.driftT >= TUNING.driftHold);
       fx.skids[i].push(wheel, right, drift);
-      fx.vapour[i].push(this.carPoint(x * 2.25, 0.62, 0.95), right, car.mode === 'flight');
+      fx.vapour[i].push(this.carPoint(side * (fin.x + 1.39), fin.y, fin.z + 0.7), right, car.mode === 'flight');
     });
-    if (car.boostT > 0 && car.mode !== 'fall' && dt > 0) for (const x of [-0.42, 0.42]) for (let k = 0; k < 2; k++) fx.flame(this.carPoint(x, 0.52, 2.35), back, car.v);
+    if (car.boostT > 0 && car.mode !== 'fall' && dt > 0) for (const x of flame.xs) for (let k = 0; k < 2; k++) fx.flame(this.carPoint(x, flame.y, flame.z), back, car.v);
     if (theme === 'ocean') {
       const sea = this.track.level.seaLevel;
       const y = this.car.group.position.y;
