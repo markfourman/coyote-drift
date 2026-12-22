@@ -88,6 +88,13 @@ THE SOFTWARE.
   .card b { font-size:22px; font-style:italic; font-weight:900; }
   .card small { color:#c3cdea; font-size:13px; }
   .card .rank { grid-row:1 / span 3; grid-column:2; align-self:center; font:italic 900 40px "Arial Black",sans-serif; color:var(--amber); }
+  @media (max-width:420px) { #title .row { max-width:250px; margin:0 auto; } }
+  #rides { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; width:100%; max-width:920px; }
+  .ride { display:grid; justify-items:center; align-content:start; gap:1px; width:clamp(140px,30vw,170px); padding:6px 6px 9px; background:rgba(16,24,52,.85); border:3px solid rgba(255,255,255,.2); border-radius:14px; }
+  .ride.sel { border-color:var(--amber); background:rgba(70,56,20,.9); }
+  .ride img { width:100%; aspect-ratio:4/3; object-fit:contain; }
+  .ride b { font-size:15px; font-style:italic; font-weight:900; }
+  .ride small { color:#c3cdea; font-size:11px; line-height:1.25; }
   #tabs { max-width:100%; justify-content:center; }
   #tabs button { padding:8px clamp(9px,3.2vw,20px); font-size:clamp(14px,4vw,16px); border-radius:10px; }
   .opt.zoom { width:min(100%,380px); }
@@ -152,6 +159,11 @@ THE SOFTWARE.
     #levels h2 { display:none; }
     #levels { gap:8px; }
     #levels .plain { padding:.4em 1.2em; }
+    #garage h2 { display:none; }
+    #garage { gap:8px; }
+    #rides { flex-wrap:nowrap; gap:8px; }
+    .ride { width:19%; min-width:0; }
+    .ride small { display:none; }
     #paused { gap:8px; }
   }
   @media (orientation:landscape) and (min-width:600px) and (max-height:620px) {
@@ -184,6 +196,7 @@ THE SOFTWARE.
   <h1>COYOTE<span>DRIFT</span></h1>
   <div class="row">
     <button class="big" id="play">PLAY</button>
+    <button class="plain" id="open-garage">Garage</button>
     <button class="plain" id="open-settings">Settings</button>
   </div>
 </section>
@@ -193,7 +206,17 @@ THE SOFTWARE.
   <div class="seg" id="tabs"></div>
   <div id="cards"></div>
   <p class="hint" id="mode-hint"></p>
-  <button class="plain" data-go="title">Back</button>
+  <div class="row">
+    <button class="plain" data-go="title">Back</button>
+    <button class="plain" id="levels-garage">Ride</button>
+  </div>
+</section>
+
+<section id="garage" class="screen dim">
+  <h2>Pick your ride</h2>
+  <div id="rides"></div>
+  <p class="hint">All five drive the same, so best times stay fair.</p>
+  <button class="big" id="garage-done">DONE</button>
 </section>
 
 <section id="paused" class="screen dim">
@@ -222,7 +245,7 @@ THE SOFTWARE.
     <div class="opt">Graphics <div class="seg" id="s-quality"></div></div>
     <label class="opt">Left-handed controls <input type="checkbox" id="s-lefty"></label>
     <div class="opt">Button size <div class="seg" id="s-buttons"></div></div>
-    <div class="opt">Paint <div class="seg" id="s-paint"></div></div>
+    <div class="opt"><span>Paint<small>Drift Coupe only.</small></span> <div class="seg" id="s-paint"></div></div>
     <button class="big" id="settings-done">DONE</button>
   </div>
 </section>

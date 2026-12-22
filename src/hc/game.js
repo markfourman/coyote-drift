@@ -31,7 +31,7 @@ export class HcGame {
 
   load(index, paint) {
     this.index = index;
-    this.view.load(this.course, paint);
+    this.view.load(this.course, paint, this.save.settings.vehicle);
     this.view.zoom = this.save.settings.zoom;
   }
 

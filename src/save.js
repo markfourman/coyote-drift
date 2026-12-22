@@ -2,7 +2,7 @@
 const KEY = 'coyote-drift-v1';
 
 const fresh = () => ({
-  settings: { music: 0.7, sfx: 0.8, mute: false, assist: false, retro: false, reducedMotion: null, quality: 'auto', lefty: false, buttons: 'M', paint: 0, zoom: 1, mode: 'hardcore', cues: true, seen: 0 },
+  settings: { music: 0.7, sfx: 0.8, mute: false, assist: false, retro: false, reducedMotion: null, quality: 'auto', lefty: false, buttons: 'M', paint: 0, vehicle: 'coupe', zoom: 1, mode: 'hardcore', cues: true, seen: 0 },
   autoQuality: null,
   best: {},
   ghost: {},
